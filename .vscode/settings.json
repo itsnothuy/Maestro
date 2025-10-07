@@ -1,0 +1,7 @@
+{
+  "java.configuration.runtimes": [
+    { "name": "JavaSE-21", "path": "/Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents/Home" }
+  ],
+  "editor.formatOnSave": true,
+  "files.trimTrailingWhitespace": true
+}

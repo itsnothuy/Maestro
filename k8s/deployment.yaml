@@ -1,0 +1,32 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: actorflow, namespace: dev }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: actorflow } }
+  template:
+    metadata: { labels: { app: actorflow } }
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+      containers:
+        - name: app
+          image: ghcr.io/yourname/actorflow:0.1.0
+          env:
+            - name: DB_URL
+              valueFrom: { secretKeyRef: { name: actorflow-secrets, key: db_url } }
+            - name: DB_USER
+              valueFrom: { secretKeyRef: { name: actorflow-secrets, key: db_user } }
+            - name: DB_PASSWORD
+              valueFrom: { secretKeyRef: { name: actorflow-secrets, key: db_password } }
+            - name: KAFKA_BOOTSTRAP
+              valueFrom: { configMapKeyRef: { name: actorflow-config, key: kafka_bootstrap } }
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: "http://otel-collector:4317"
+          ports: [ { containerPort: 8080 } ]
+          readinessProbe: { httpGet: { path: /health, port: 8080 }, initialDelaySeconds: 5 }
+          livenessProbe:  { httpGet: { path: /health, port: 8080 }, initialDelaySeconds: 10 }
+          resources:
+            requests: { cpu: "100m", memory: "256Mi" }
+            limits:   { cpu: "500m", memory: "512Mi" }

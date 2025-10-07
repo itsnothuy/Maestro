@@ -1,0 +1,154 @@
+pom.xml at repo root
+<project xmlns="http://maven.apache.org/POM/4.0.0" ...>
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>dev.actorflow</groupId>
+  <artifactId>actor-based-workflow-engine</artifactId>
+  <version>0.1.0-SNAPSHOT</version>
+  <packaging>pom</packaging>
+
+  <modules>
+    <module>modules/actor-core</module>
+    <module>modules/persistence-postgres</module>
+    <module>modules/messaging-kafka</module>
+    <module>modules/admin-api</module>
+    <module>modules/sdk-java</module>
+    <module>modules/observability</module>
+    <module>modules/it-tests</module>
+  </modules>
+
+  <properties>
+    <maven.compiler.release>21</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <junit.jupiter.version>5.10.3</junit.jupiter.version>
+    <spotless.version>2.43.0</spotless.version>
+    <spotbugs.version>4.8.6.5</spotbugs.version>
+    <pmd.version>3.21.2</pmd.version>
+    <checkstyle.version>3.3.1</checkstyle.version>
+    <googleJavaFormat.version>1.22.0</googleJavaFormat.version>
+    <jacoco.version>0.8.12</jacoco.version>
+    <otlp.auto.version>2.7.0</otlp.auto.version> <!-- opentelemetry-javaagent auto-config -->
+    <jib.version>3.4.6</jib.version>
+  </properties>
+
+  <dependencyManagement>
+    <dependencies>
+      <!-- Centralized versions if needed -->
+    </dependencies>
+  </dependencyManagement>
+
+  <build>
+    <pluginManagement>
+      <plugins>
+        <!-- Formatting -->
+        <plugin>
+          <groupId>com.diffplug.spotless</groupId>
+          <artifactId>spotless-maven-plugin</artifactId>
+          <version>${spotless.version}</version>
+          <configuration>
+            <java>
+              <googleJavaFormat version="${googleJavaFormat.version}"/>
+            </java>
+          </configuration>
+        </plugin>
+
+        <!-- Static analysis -->
+        <plugin>
+          <groupId>com.github.spotbugs</groupId>
+          <artifactId>spotbugs-maven-plugin</artifactId>
+          <version>${spotbugs.version}</version>
+        </plugin>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-pmd-plugin</artifactId>
+          <version>${pmd.version}</version>
+        </plugin>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-checkstyle-plugin</artifactId>
+          <version>${checkstyle.version}</version>
+        </plugin>
+
+        <!-- Coverage -->
+        <plugin>
+          <groupId>org.jacoco</groupId>
+          <artifactId>jacoco-maven-plugin</artifactId>
+          <version>${jacoco.version}</version>
+          <executions>
+            <execution>
+              <goals><goal>prepare-agent</goal></goals>
+            </execution>
+            <execution>
+              <id>report</id>
+              <phase>verify</phase>
+              <goals><goal>report</goal></goals>
+            </execution>
+          </executions>
+        </plugin>
+
+        <!-- Enforcer (pin & converge) -->
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-enforcer-plugin</artifactId>
+          <version>3.5.0</version>
+          <executions>
+            <execution>
+              <id>enforce</id>
+              <goals><goal>enforce</goal></goals>
+              <configuration>
+                <rules>
+                  <DependencyConvergence/>
+                </rules>
+              </configuration>
+            </execution>
+          </executions>
+        </plugin>
+
+        <!-- Jib container build -->
+        <plugin>
+          <groupId>com.google.cloud.tools</groupId>
+          <artifactId>jib-maven-plugin</artifactId>
+          <version>${jib.version}</version>
+          <configuration>
+            <from>
+              <image>gcr.io/distroless/java21-debian12</image>
+            </from>
+            <to>
+              <!-- replace with ghcr.io/USER/IMAGE:TAG or docker.io/USER/IMAGE -->
+              <image>ghcr.io/yourname/actorflow:0.1.0</image>
+            </to>
+            <container>
+              <jvmFlags>
+                <jvmFlag>-XX:+UseZGC</jvmFlag>
+                <jvmFlag>-Djava.security.egd=file:/dev/./urandom</jvmFlag>
+                <jvmFlag>-Dotel.service.name=actorflow</jvmFlag>
+              </jvmFlags>
+              <creationTime>USE_CURRENT_TIMESTAMP</creationTime>
+              <user>10001</user> <!-- non-root in K8s -->
+            </container>
+          </configuration>
+        </plugin>
+      </plugins>
+    </pluginManagement>
+  </build>
+
+  <profiles>
+    <!-- Security scan (OWASP DepCheck) -->
+    <profile>
+      <id>security-scan</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.owasp</groupId>
+            <artifactId>dependency-check-maven</artifactId>
+            <version>10.0.4</version>
+            <executions>
+              <execution>
+                <goals><goal>check</goal></goals>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
+</project>
