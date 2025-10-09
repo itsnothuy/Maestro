@@ -1,0 +1,5 @@
+dev/actorflow/kafka/KafkaProducerFactory.class
+dev/actorflow/kafka/KafkaConsumerFactory.class
+dev/actorflow/kafka/DlqHandler.class
+dev/actorflow/kafka/KafkaFactory.class
+dev/actorflow/kafka/DlqHandler$DlqMessage.class

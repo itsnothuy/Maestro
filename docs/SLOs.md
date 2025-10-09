@@ -1,4 +1,15 @@
-# Service Level Objectives (SLOs) and Measurement Plan
+# Serv## 2) SLIs (precise definitions)
+- **Task schedule latency**: time from a task's *ready* state to *started* state (post-dequeue).  
+  *Unit*: ms. *Percentiles*: P50/P90/P95/P99. *Namespace*: measured per-namespace (e.g., `dev`).
+- **Workflow end-to-end latency**: time from workflow start to terminal state (success/failure/cancel).  
+  *Unit*: s. *Percentiles*: P50/P90/P95/P99. *Scope*: includes `af.dev.work` topic processing.
+- **Timer fire delay**: observed fire time − scheduled time.  
+  *Unit*: ms. *Percentiles*: P95/P99. *Context*: `durable_timers` table with `namespace='dev'`.
+- **Availability**: 1 − (5xx API requests / total) for client-visible operations; includes "control" endpoints used by SDK.  
+- **Retry success ratio**: (retries that eventually succeed) / (total retries). *Scope*: includes `af.dev.dlq` processing.
+- **Actor placement churn**: relocations per hour (steady state), target low.
+- **Storage tail latencies**: P95/P99 for Postgres writes (mailbox, timers, snapshots). *Tables*: `actor_mailbox`, `durable_timers` by namespace.
+- **Error-budget burn**: consumption rate of remaining budget over the objective window (see §4).jectives (SLOs) and Measurement Plan
 
 ## 1) Scope & philosophy
 This document defines SLIs, SLOs, and error-budget policy for the **actor-based workflow engine** (control plane + workers + API). We adopt SRE practices: SLOs are product decisions; alerts are tied to error-budget burn; dashboards show budget consumption and headroom.:contentReference[oaicite:0]{index=0}:contentReference[oaicite:1]{index=1}  
@@ -48,11 +59,12 @@ Rationale: this mirrors industry practice and vendor guidance (Datadog, Splunk, 
 - Separate **measured data** from **modeled projections** in reports; annotate assumptions.
 
 ## 7) Dashboards
-- **SLO overview**: error-budget remaining, burn rates (1h/6h/72h), avail.  
-- **Scheduler**: queue depth, schedule latency histograms, shard hotness.  
-- **Timers**: active timers, fire delay P95/P99, drift.  
-- **Retries**: attempts by reason, success ratio, DLQ rates.  
-- **Storage**: Postgres write latency/locks, WAL rate; Kafka lag per consumer group.
+- **SLO overview**: error-budget remaining, burn rates (1h/6h/72h), availability by namespace.  
+- **Scheduler**: queue depth by namespace (`af_mailbox_depth{namespace="dev"}`), schedule latency histograms, shard hotness.  
+- **Timers**: active timers by namespace, fire delay P95/P99 (`af_timer_fire_delay_ms{namespace="dev"}`), drift analysis.  
+- **Retries**: attempts by reason and namespace, success ratio, DLQ rates (`af_dlq_messages_total{namespace="dev"}`).  
+- **Storage**: Postgres write latency/locks, WAL rate; Kafka lag per consumer group and topic (`af.dev.work` lag monitoring).
+- **Dev Namespace Specific**: `af.dev.work` topic throughput, `af.dev.dlq` processing rates, `dev` namespace actor distribution.
 
 ## 8) Review cadence
 - Weekly: budget health, slow-burn alerts, toil review.  
